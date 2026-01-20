@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Direct Payment</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+body{
+  font-family: Arial, sans-serif;
+  background:#f2f2f2;
+  margin:0;
+}
+.container{
+  padding:15px;
+  max-width:100%;
+}
+h2{
+  text-align:center;
+  margin-bottom:10px;
+}
+input,button{
+  width:100%;
+  padding:12px;
+  margin:6px 0;
+  font-size:16px;
+}
+button{
+  background:#0d6efd;
+  color:#fff;
+  border:none;
+  border-radius:6px;
+}
+button.export{
+  background:#198754;
+}
+button.delete{
+  background:#dc3545;
+  padding:6px;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:10px;
+  font-size:14px;
+}
+th,td{
+  border:1px solid #ccc;
+  padding:6px;
+  text-align:center;
+}
+th{
+  background:#e9ecef;
+}
+.total{
+  font-size:18px;
+  font-weight:bold;
+  text-align:right;
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h2>Direct Payment Register</h2>
+
+<input type="date" id="date">
+<input type="number" id="amount" placeholder="Amount ₹">
+<input type="text" id="note" placeholder="Remark (optional)">
+<button onclick="addEntry()">Add Entry</button>
+<button class="export" onclick="exportExcel()">Export to Excel</button>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Date</th>
+<th>₹</th>
+<th>Delete</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+
+<div class="total">Total: ₹ <span id="total">0</span></div>
+</div>
+
+<script>
+let payments = JSON.parse(localStorage.getItem("directPayments")) || [];
+
+function addEntry(){
+  let date = document.getElementById("date").value;
+  let amount = Number(document.getElementById("amount").value);
+  let note = document.getElementById("note").value;
+
+  if(!date || !amount){
+    alert("Please enter date and amount");
+    return;
+  }
+
+  let d = new Date(date);
+
+  payments.push({
+    date: date,
+    month: d.toLocaleString('default',{month:'long'}),
+    year: d.getFullYear(),
+    amount: amount,
+    note: note
+  });
+
+  localStorage.setItem("directPayments", JSON.stringify(payments));
+
+  document.getElementById("date").value="";
+  document.getElementById("amount").value="";
+  document.getElementById("note").value="";
+
+  render();
+}
+
+function render(){
+  let tbody = document.getElementById("tableBody");
+  tbody.innerHTML="";
+  let total = 0;
+
+  payments.forEach((p,i)=>{
+    total += p.amount;
+    tbody.innerHTML += `
+      <tr>
+        <td>${i+1}</td>
+        <td>${p.date}</td>
+        <td>${p.amount}</td>
+        <td>
+          <button class="delete" onclick="deleteEntry(${i})">X</button>
+        </td>
+      </tr>
+    `;
+  });
+
+  document.getElementById("total").innerText = total;
+}
+
+function deleteEntry(index){
+  payments.splice(index,1);
+  localStorage.setItem("directPayments", JSON.stringify(payments));
+  render();
+}
+
+function exportExcel(){
+  let ws = XLSX.utils.json_to_sheet(payments);
+  let wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Direct Payments");
+  XLSX.writeFile(wb, "Direct_Payment.xlsx");
+}
+
+render();
+</script>
+</body>
+</html>
